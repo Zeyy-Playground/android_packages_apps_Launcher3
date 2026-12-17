@@ -32,6 +32,10 @@ import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup.MarginLayoutParams;
+import android.view.WindowInsets;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.ExtendedEditText;
@@ -43,6 +47,7 @@ import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.PrivateProfileManager;
 import com.android.launcher3.allapps.SearchUiManager;
+import com.android.launcher3.anim.KeyboardInsetAnimationCallback;
 import com.android.launcher3.search.SearchCallback;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.views.ActivityContext;
@@ -62,8 +67,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     private ActivityAllAppsContainerView<?> mAppsView;
 
-    // The amount of pixels to shift down and overlap with the rest of the content.
-    private final int mContentOverlap;
+    private final Rect mInsets = new Rect();
+    private final Rect mImeInsets = new Rect();
+    private final int mBottomMargin;
 
     public AppsSearchContainerLayout(Context context) {
         this(context, null);
@@ -82,8 +88,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mSearchQueryBuilder = new SpannableStringBuilder();
         Selection.setSelection(mSearchQueryBuilder, 0);
 
-        mContentOverlap =
-                getResources().getDimensionPixelSize(R.dimen.all_apps_search_bar_content_overlap);
+        mBottomMargin = getResources().getDimensionPixelSize(
+                R.dimen.all_apps_floating_search_bar_bottom_margin);
+        setWindowInsetsAnimationCallback(new KeyboardInsetAnimationCallback(this));
     }
 
     @Override
@@ -113,7 +120,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                 Math.round(ICON_VISIBLE_AREA_FACTOR * dp.getWorkspaceProfile().getIconSizePx());
         int iconPadding = cellWidth - iconVisibleSize;
 
-        int myWidth = rowWidth - iconPadding + getPaddingLeft() + getPaddingRight();
+        int myWidth = Math.min(rowWidth,
+                rowWidth - iconPadding + getPaddingLeft() + getPaddingRight());
         super.onMeasure(makeMeasureSpec(myWidth, EXACTLY), heightMeasureSpec);
     }
 
@@ -128,8 +136,6 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         int expectedLeft = parent.getPaddingLeft() + (availableWidth - myWidth) / 2;
         int shift = expectedLeft - left;
         setTranslationX(shift);
-
-        offsetTopAndBottom(mContentOverlap);
     }
 
     @Override
@@ -202,12 +208,38 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     @Override
     public void setInsets(Rect insets) {
+        mInsets.set(insets);
         MarginLayoutParams mlp = (MarginLayoutParams) getLayoutParams();
-        if (mAppsView.getSearchUiDelegate().isSearchBarFloating()
-                || mLauncher.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
-            mlp.topMargin = insets.top;
+        if (mlp != null) {
+            mlp.topMargin = 0;
+            mlp.bottomMargin = mBottomMargin;
+            setLayoutParams(mlp);
         }
-        requestLayout();
+        updateTranslationY();
+    }
+
+    @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        WindowInsetsCompat windowInsetsCompat =
+                WindowInsetsCompat.toWindowInsetsCompat(insets, this);
+        if (windowInsetsCompat.isVisible(WindowInsetsCompat.Type.ime())) {
+            Insets imeInsets = windowInsetsCompat.getInsets(WindowInsetsCompat.Type.ime());
+            mImeInsets.set(imeInsets.left, imeInsets.top, imeInsets.right, imeInsets.bottom);
+        } else {
+            mImeInsets.setEmpty();
+        }
+        updateTranslationY();
+        return super.onApplyWindowInsets(insets);
+    }
+
+    private void updateTranslationY() {
+        setTranslationY(-mImeInsets.bottom);
+    }
+
+    @Override
+    public void setTranslationY(float translationY) {
+        // Always translate at least enough to float cleanly above the navigation bar insets.
+        super.setTranslationY(Math.min(translationY, -mInsets.bottom));
     }
 
     @Override

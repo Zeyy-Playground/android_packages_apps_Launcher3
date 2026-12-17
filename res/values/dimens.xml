@@ -114,6 +114,10 @@
     <dimen name="all_apps_search_bar_field_height">52dp</dimen>
     <!-- all_apps_search_bar_field_height / 2 -->
     <dimen name="all_apps_search_bar_content_overlap">26dp</dimen>
+    <dimen name="all_apps_floating_search_bar_height">56dp</dimen>
+    <dimen name="all_apps_floating_search_bar_bottom_margin">16dp</dimen>
+    <dimen name="all_apps_floating_search_bar_elevation">6dp</dimen>
+    <dimen name="all_apps_floating_search_bar_content_clearance">12dp</dimen>
     <!-- affects padding above apps lists when tabs and floating header rows are not visible -->
     <!-- (always affects padding above search results) -->
     <dimen name="all_apps_search_bar_bottom_padding">42dp</dimen>
