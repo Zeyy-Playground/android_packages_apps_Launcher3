@@ -1044,6 +1044,12 @@ public abstract class RecentsView<
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
         // Update flags for 1p/3p launchers
         mActionsView.updateFor3pLauncher(mIs3PLauncher);
+        // Allow dismissing all tasks from the overview actions bar, next to the screenshot
+        // button, so the user does not have to scroll all the way to the end of the task list.
+        View clearAllAction = mActionsView.findViewById(R.id.action_clear_all);
+        if (clearAllAction != null) {
+            clearAllAction.setOnClickListener(this::dismissAllTasks);
+        }
 
         // RecentsViewContainer provided dependencies.
         mSplitSelectStateController = splitController;
