@@ -239,7 +239,11 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     @Override
     public void setTranslationY(float translationY) {
         // Always translate at least enough to float cleanly above the navigation bar insets.
-        super.setTranslationY(Math.min(translationY, -mInsets.bottom));
+        // View's constructor may call this before field initializers run (e.g. when elevation
+        // is set from XML), so keep mInsets null-safe.
+        super.setTranslationY(mInsets == null
+                ? translationY
+                : Math.min(translationY, -mInsets.bottom));
     }
 
     @Override
