@@ -24,6 +24,10 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT;
 
 import android.app.ActivityOptions;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Handler;
@@ -281,6 +285,90 @@ public interface TaskShortcutFactory {
             return activityOptions;
         }
     }
+
+    class LmoFreeformSystemShortcut extends SystemShortcut<RecentsViewContainer> {
+        private static final String TAG = "LmoFreeformSystemShortcut";
+        static final String LMO_FREEFORM_PACKAGE = "com.libremobileos.freeform";
+        static final String ACTION_START_FREEFORM =
+                "com.libremobileos.freeform.START_FREEFORM";
+        private static final String PERMISSION_START_FREEFORM =
+                "com.libremobileos.permission.START_FREEFORM";
+
+        private final RecentsView mRecentsView;
+        private final TaskContainer mTaskContainer;
+        private final LauncherEvent mLauncherEvent;
+
+        public LmoFreeformSystemShortcut(int iconRes, int textRes, RecentsViewContainer container,
+                TaskContainer taskContainer, LauncherEvent launcherEvent) {
+            super(iconRes, textRes, container, taskContainer.getItemInfo(),
+                    taskContainer.getTaskView());
+            mRecentsView = container.getOverviewPanel();
+            mTaskContainer = taskContainer;
+            mLauncherEvent = launcherEvent;
+        }
+
+        @Override
+        public void onClick(View view) {
+            dismissTaskMenuView();
+            mRecentsView.switchToScreenshot(() -> {
+                mRecentsView.finishRecentsAnimation(true /* toHome */, false /* shouldPip */,
+                        () -> {
+                            mTarget.returnToHomescreenAfterFreeformShortcut();
+                            mRecentsView.getHandler().post(this::startFreeform);
+                        });
+            });
+        }
+
+        private void startFreeform() {
+            final Task task = mTaskContainer.getTask();
+            final ComponentName component = task.getTopComponent();
+            if (component == null) {
+                return;
+            }
+            final Context context = mTarget.asContext();
+            final Intent intent = new Intent(ACTION_START_FREEFORM)
+                    .setPackage(LMO_FREEFORM_PACKAGE)
+                    .putExtra("packageName", component.getPackageName())
+                    .putExtra("activityName", component.getClassName())
+                    .putExtra("userId", task.key.userId)
+                    .putExtra("taskId", task.key.id);
+            try {
+                context.sendBroadcast(intent);
+                mTarget.getStatsLogManager().logger()
+                        .withItemInfo(mTaskContainer.getItemInfo())
+                        .log(mLauncherEvent);
+            } catch (SecurityException e) {
+                Log.w(TAG, "Failed to start LMOFreeform", e);
+            }
+        }
+
+        static boolean isAvailable(Context context) {
+            if (context.checkSelfPermission(PERMISSION_START_FREEFORM)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+            final Intent intent = new Intent(ACTION_START_FREEFORM)
+                    .setPackage(LMO_FREEFORM_PACKAGE);
+            return !context.getPackageManager().queryBroadcastReceivers(intent, 0).isEmpty();
+        }
+    }
+
+    TaskShortcutFactory LMO_FREE_FORM = new TaskShortcutFactory() {
+        @Override
+        public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
+                TaskContainer taskContainer) {
+            final Task task = taskContainer.getTask();
+            if (!task.isDockable || task.getTopComponent() == null
+                    || !LmoFreeformSystemShortcut.isAvailable(container.asContext())) {
+                return null;
+            }
+
+            return Collections.singletonList(new LmoFreeformSystemShortcut(
+                    R.drawable.ic_lmo_freeform,
+                    R.string.recent_task_option_lmo_freeform, container, taskContainer,
+                    LAUNCHER_SYSTEM_SHORTCUT_FREE_FORM_TAP));
+        }
+    };
 
     /**
      * Does NOT add split options in the following scenarios:

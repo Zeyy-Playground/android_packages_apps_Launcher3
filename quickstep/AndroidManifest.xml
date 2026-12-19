@@ -26,6 +26,7 @@
     <uses-permission android:name="android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="com.libremobileos.permission.START_FREEFORM"/>
     <uses-permission android:name="android.permission.START_TASKS_FROM_RECENTS"/>
     <uses-permission android:name="android.permission.REMOVE_TASKS"/>
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
@@ -74,6 +75,10 @@
     <uses-permission
         android:name="com.android.documentsui.LAUNCH_FILE_MANAGER"
         android:featureFlag="com.android.launcher3.show_files_on_home_screen" />
+
+    <queries>
+        <package android:name="com.libremobileos.freeform" />
+    </queries>
 
     <application android:backupAgent="com.android.launcher3.LauncherBackupAgent"
          android:enableOnBackInvokedCallback="true"
