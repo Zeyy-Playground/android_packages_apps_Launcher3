@@ -66,7 +66,7 @@
 
     <!-- Sleep gesture -->
     <string name="pref_at_a_glance_title">At a Glance</string>
-    <string name="pref_at_a_glance_summary">Show date, charging and next alarm on the first home screen</string>
+    <string name="pref_at_a_glance_summary">Show date, weather, charging and next alarm on the first home screen</string>
     <string name="at_a_glance_charging">Charging, %1$d%%</string>
     <string name="at_a_glance_alarm">Alarm %1$s</string>
     <string name="pref_sleep_gesture_title">Double tap to sleep</string>
