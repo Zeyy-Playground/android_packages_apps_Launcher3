@@ -176,6 +176,7 @@ public class CellLayout extends ViewGroup {
 
     private final TimeInterpolator mEaseOutInterpolator;
     protected final ShortcutAndWidgetContainer mShortcutsAndWidgets;
+    private View mHeaderView;
     @Px
     protected int mSpaceBetweenCellLayoutsPx = 0;
 
@@ -991,8 +992,20 @@ public class CellLayout extends ViewGroup {
         mFixedHeight = height;
     }
 
+    /** Adds a decoration above the grid. It takes no cells, so items can still use them. */
+    public void setHeaderView(View header) {
+        mHeaderView = header;
+        addView(header);
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mHeaderView != null) {
+            mHeaderView.measure(MeasureSpec.makeMeasureSpec(
+                    MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight(),
+                    MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        }
         int widthSpecMode = MeasureSpec.getMode(widthMeasureSpec);
         int heightSpecMode = MeasureSpec.getMode(heightMeasureSpec);
         int widthSize = MeasureSpec.getSize(widthMeasureSpec);
@@ -1055,6 +1068,9 @@ public class CellLayout extends ViewGroup {
                 bottom + mTempRect.bottom + getPaddingBottom());
 
         mShortcutsAndWidgets.layout(left, top, right, bottom);
+        if (mHeaderView != null) {
+            mHeaderView.layout(left, top, right, top + mHeaderView.getMeasuredHeight());
+        }
     }
 
     /**

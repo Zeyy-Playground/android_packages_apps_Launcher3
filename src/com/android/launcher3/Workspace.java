@@ -779,6 +779,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         newScreen.setCellLayoutContainer(this);
 
         mWorkspaceScreens.put(screenId, newScreen);
+        if (screenId == FIRST_SCREEN_ID
+                && LauncherPrefs.get(getContext()).get(LauncherPrefs.SHOW_AT_A_GLANCE)) {
+            newScreen.setHeaderView(LayoutInflater.from(getContext())
+                    .inflate(R.layout.at_a_glance, newScreen, false));
+        }
         mScreenOrder.add(insertIndex, screenId);
         addView(newScreen, insertIndex);
         mStateTransitionAnimation.applyChildState(
